@@ -1,0 +1,159 @@
+import Dexie, { type Table } from 'dexie';
+import { DEFAULT_EXERCISES, DEFAULT_ROUTINES } from '../data/defaultExercises';
+import type {
+  ActiveDraftRecord,
+  AppSettings,
+  BodyMetric,
+  BodyPart,
+  Equipment,
+  Exercise,
+  Routine,
+  Workout,
+  WorkoutType,
+} from '../types/fitness';
+
+export const DEFAULT_APP_SETTINGS: AppSettings = {
+  key: 'app_settings',
+  theme: 'system',
+  weightUnit: 'kg',
+  weeklyGoalDays: 3,
+  defaultRestSeconds: 90,
+  restTimerMode: 'stopwatch',
+  restSoundEnabled: true,
+  restVibrateEnabled: true,
+  v16Migrated: false,
+  seededDefaults: false,
+};
+
+export class IronLogDB extends Dexie {
+  exercises!: Table<Exercise, string>;
+  routines!: Table<Routine, string>;
+  workouts!: Table<Workout, string>;
+  bodyMetrics!: Table<BodyMetric, string>;
+  settings!: Table<AppSettings, string>;
+  drafts!: Table<ActiveDraftRecord, string>;
+
+  constructor(name = 'IronLogDB') {
+    super(name);
+    this.version(1).stores({
+      exercises: 'id, name, type, bodyPart, equipment, isCustom, isFavorite',
+      routines: 'id, sortOrder, updatedAt',
+      workouts: 'id, date, startedAt, routineId, sourceSignature',
+      bodyMetrics: 'id, date',
+      settings: 'key',
+      drafts: 'key',
+    });
+  }
+}
+
+export const db = new IronLogDB();
+
+let initPromise: Promise<void> | null = null;
+
+export function ensureDatabaseInitialized(targetDb: IronLogDB = db): Promise<void> {
+  if (targetDb === db && initPromise) {
+    return initPromise;
+  }
+
+  const run = async () => {
+    const existingSettings = await targetDb.settings.get('app_settings');
+    if (!existingSettings) {
+      await targetDb.settings.put({ ...DEFAULT_APP_SETTINGS, seededDefaults: true });
+      await targetDb.exercises.bulkPut(DEFAULT_EXERCISES);
+      await targetDb.routines.bulkPut(DEFAULT_ROUTINES);
+      return;
+    }
+
+    // 確保後續新增的內建動作不會遺漏，但不覆蓋使用者已修改或釘選的紀錄
+    const existingIds = new Set(await targetDb.exercises.toCollection().primaryKeys());
+    const missingBuiltIns = DEFAULT_EXERCISES.filter((ex) => !existingIds.has(ex.id));
+    if (missingBuiltIns.length > 0) {
+      await targetDb.exercises.bulkPut(missingBuiltIns);
+    }
+
+    if (!existingSettings.seededDefaults) {
+      const routineCount = await targetDb.routines.count();
+      if (routineCount === 0) {
+        await targetDb.routines.bulkPut(DEFAULT_ROUTINES);
+      }
+      await targetDb.settings.update('app_settings', { seededDefaults: true });
+    }
+  };
+
+  const promise = run();
+  if (targetDb === db) {
+    initPromise = promise;
+  }
+  return promise;
+}
+
+export function createId(prefix: string): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
+  }
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+export async function createCustomExercise(
+  input: {
+    name: string;
+    type: WorkoutType;
+    bodyPart: BodyPart;
+    equipment: Equipment;
+    defaultRestSeconds?: number;
+    isFavorite?: boolean;
+    notes?: string;
+  },
+  targetDb: IronLogDB = db,
+): Promise<Exercise> {
+  const trimmed = input.name.trim();
+  const exercise: Exercise = {
+    id: createId('ex-custom'),
+    name: trimmed,
+    type: input.type,
+    bodyPart: input.bodyPart,
+    equipment: input.equipment,
+    defaultRestSeconds: input.defaultRestSeconds ?? (input.type === 'strength' ? 90 : undefined),
+    isCustom: true,
+    isFavorite: input.isFavorite ?? true, // 使用者自己新建的動作預設標為常用方便取用
+    notes: input.notes?.trim() || undefined,
+    createdAt: Date.now(),
+  };
+  await targetDb.exercises.put(exercise);
+  return exercise;
+}
+
+export async function toggleExerciseFavorite(
+  exerciseId: string,
+  targetDb: IronLogDB = db,
+): Promise<boolean> {
+  const existing = await targetDb.exercises.get(exerciseId);
+  if (!existing) return false;
+  const next = !existing.isFavorite;
+  await targetDb.exercises.update(exerciseId, { isFavorite: next });
+  return next;
+}
+
+export async function updateAppSettings(
+  patch: Partial<Omit<AppSettings, 'key'>>,
+  targetDb: IronLogDB = db,
+): Promise<void> {
+  const current = (await targetDb.settings.get('app_settings')) ?? DEFAULT_APP_SETTINGS;
+  await targetDb.settings.put({ ...current, ...patch, key: 'app_settings' });
+}
+
+export async function clearAllData(targetDb: IronLogDB = db): Promise<void> {
+  await targetDb.transaction(
+    'rw',
+    [targetDb.workouts, targetDb.routines, targetDb.bodyMetrics, targetDb.drafts, targetDb.exercises],
+    async () => {
+      await targetDb.workouts.clear();
+      await targetDb.bodyMetrics.clear();
+      await targetDb.drafts.clear();
+      await targetDb.routines.clear();
+      await targetDb.exercises.clear();
+      await targetDb.exercises.bulkPut(DEFAULT_EXERCISES);
+      await targetDb.routines.bulkPut(DEFAULT_ROUTINES);
+    },
+  );
+}
