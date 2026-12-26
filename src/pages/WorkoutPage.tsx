@@ -6,6 +6,7 @@ import {
   Copy,
   Dumbbell,
   Edit3,
+  GitMerge,
   Play,
   Plus,
   Search,
@@ -26,6 +27,7 @@ import { Input, Label } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ExercisePickerModal } from '@/components/workout/ExercisePickerModal';
+import { MergeExercisesDialog } from '@/components/workout/MergeExercisesDialog';
 import { useWorkout } from '@/context/WorkoutContext';
 import {
   BODY_PART_LABELS,
@@ -51,6 +53,7 @@ import type {
   WorkoutType,
 } from '@/types/fitness';
 import { getExerciseUsageCounts } from '@/utils/calculations';
+import { detectMergeableDuplicates } from '@/utils/exerciseAliases';
 
 type ExerciseFilter = 'all' | 'favorites' | 'custom' | BodyPart;
 
@@ -66,6 +69,8 @@ export const WorkoutPage: React.FC = () => {
 
   const [exQuery, setExQuery] = useState('');
   const [exFilter, setExFilter] = useState<ExerciseFilter>('all');
+  const [mergeDialogOpen, setMergeDialogOpen] = useState(false);
+  const [mergeInitialSourceId, setMergeInitialSourceId] = useState<string | null>(null);
   const [customModalOpen, setCustomModalOpen] = useState(false);
   const [editingExercise, setEditingExercise] = useState<Exercise | null>(null);
   const [formName, setFormName] = useState('');
@@ -78,6 +83,10 @@ export const WorkoutPage: React.FC = () => {
 
   const exMap = useMemo(() => new Map(exercises.map((e) => [e.id, e])), [exercises]);
   const usageMap = useMemo(() => getExerciseUsageCounts(workouts), [workouts]);
+  const mergeSuggestions = useMemo(
+    () => detectMergeableDuplicates(exercises, workouts),
+    [exercises, workouts],
+  );
 
   const filteredExercises = useMemo(() => {
     const q = exQuery.trim().toLowerCase();
@@ -336,6 +345,29 @@ export const WorkoutPage: React.FC = () => {
 
         {/* 分頁二：動作庫與常用動作 */}
         <TabsContent value="exercises" className="space-y-4">
+          {mergeSuggestions.length > 0 && (
+            <div className="rounded-xl border border-foreground/20 bg-card px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="text-xs">
+                <span className="font-semibold text-foreground">
+                  偵測到 {mergeSuggestions.length} 組重複動作
+                </span>
+                <span className="text-muted-foreground ml-1.5">
+                  例如「{mergeSuggestions[0].source.name}」→「{mergeSuggestions[0].target.name}」
+                </span>
+              </div>
+              <Button
+                size="sm"
+                onClick={() => {
+                  setMergeInitialSourceId(null);
+                  setMergeDialogOpen(true);
+                }}
+                className="shrink-0"
+              >
+                <GitMerge className="w-3.5 h-3.5" /> 一鍵合併
+              </Button>
+            </div>
+          )}
+
           <div className="flex flex-col sm:flex-row gap-2">
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
@@ -346,9 +378,26 @@ export const WorkoutPage: React.FC = () => {
                 className="pl-9"
               />
             </div>
-            <Button variant="outline" onClick={openCreateBlankExercise} className="shrink-0">
-              <Plus className="w-4 h-4" /> 新增空白自訂動作
-            </Button>
+            <div className="flex gap-2 shrink-0">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setMergeInitialSourceId(null);
+                  setMergeDialogOpen(true);
+                }}
+                className="flex-1 sm:flex-none"
+              >
+                <GitMerge className="w-4 h-4" />
+                合併動作{mergeSuggestions.length > 0 ? ` (${mergeSuggestions.length})` : ''}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={openCreateBlankExercise}
+                className="flex-1 sm:flex-none"
+              >
+                <Plus className="w-4 h-4" /> 新增空白動作
+              </Button>
+            </div>
           </div>
 
           {/* 換行式篩選晶片：避免寬度變化時裁切 */}
@@ -762,15 +811,45 @@ export const WorkoutPage: React.FC = () => {
               <Switch checked={formFavorite} onCheckedChange={setFormFavorite} />
             </div>
 
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setCustomModalOpen(false)}>
-                取消
-              </Button>
-              <Button type="submit">儲存</Button>
+            <DialogFooter className="flex-row items-center justify-between gap-2">
+              {editingExercise ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="text-muted-foreground px-2"
+                  onClick={() => {
+                    const id = editingExercise.id;
+                    setCustomModalOpen(false);
+                    setMergeInitialSourceId(id);
+                    setMergeDialogOpen(true);
+                  }}
+                >
+                  <GitMerge className="w-3.5 h-3.5" /> 合併至其他動作
+                </Button>
+              ) : (
+                <div />
+              )}
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" onClick={() => setCustomModalOpen(false)}>
+                  取消
+                </Button>
+                <Button type="submit">儲存</Button>
+              </div>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* 合併重複／任意動作 Dialog */}
+      <MergeExercisesDialog
+        isOpen={mergeDialogOpen}
+        onClose={() => {
+          setMergeDialogOpen(false);
+          setMergeInitialSourceId(null);
+        }}
+        initialSourceId={mergeInitialSourceId}
+      />
     </div>
   );
 };

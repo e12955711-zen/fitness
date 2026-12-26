@@ -12,6 +12,7 @@ import type {
   WorkoutType,
 } from '../types/fitness';
 import { formatDate, kgToDisplay } from './calculations';
+import { findCanonicalExercise } from './exerciseAliases';
 
 const VALID_BODY_PARTS = new Set<string>(Object.keys(BODY_PART_LABELS));
 
@@ -83,11 +84,7 @@ export function convertV16LogsToV2(
   v16Logs: V16LogItem[],
   existingExercises: Exercise[],
 ): V16ConversionResult {
-  const byName = new Map<string, Exercise>();
-  for (const ex of existingExercises) {
-    byName.set(ex.name.trim().toLowerCase(), ex);
-  }
-
+  const pool: Exercise[] = [...existingExercises];
   const newExercises: Exercise[] = [];
   const logsByDate = new Map<string, V16LogItem[]>();
 
@@ -113,9 +110,8 @@ export function convertV16LogsToV2(
       const type = normalizeWorkoutType(log.type);
       const bodyPart = normalizeBodyPart(log.bodyPart, type);
 
-      // 查找或建立動作定義
-      const nameKey = exName.toLowerCase();
-      let matchedEx = byName.get(nameKey);
+      // 智慧比對內建與已存在動作（同型態、部位相容、支援同義詞對照）
+      let matchedEx = findCanonicalExercise(exName, bodyPart, type, pool);
       if (!matchedEx) {
         matchedEx = {
           id: createId('ex-v16'),
@@ -128,7 +124,7 @@ export function convertV16LogsToV2(
           isFavorite: false,
           createdAt: Date.now(),
         };
-        byName.set(nameKey, matchedEx);
+        pool.push(matchedEx);
         newExercises.push(matchedEx);
       }
 

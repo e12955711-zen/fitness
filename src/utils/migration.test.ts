@@ -1,8 +1,9 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_EXERCISES } from '../data/defaultExercises';
-import { IronLogDB, ensureDatabaseInitialized } from '../db/database';
+import { IronLogDB, ensureDatabaseInitialized, mergeExercisesInDb } from '../db/database';
 import type { V16LogItem } from '../types/fitness';
+import { detectMergeableDuplicates } from './exerciseAliases';
 import {
   convertV16LogsToV2,
   exportV2BackupPayload,
@@ -123,5 +124,85 @@ describe('V16 migration & V2 backup roundtrip', () => {
 
     await testDb.delete();
     await restoreDb.delete();
+  });
+
+  it('auto-maps V16 aliases to built-in exercises without cross-body-part collisions', () => {
+    const aliasLogs: V16LogItem[] = [
+      { id: 1, date: '2026-11-16', exercise: '深蹲', type: 'strength', bodyPart: 'legs', weight: 105, reps: 4, sets: 1 },
+      { id: 2, date: '2026-11-16', exercise: '後腳抬高分腿蹲', type: 'strength', bodyPart: 'legs', weight: 40, reps: 8, sets: 1 },
+      { id: 3, date: '2026-11-16', exercise: '羅馬尼亞硬舉', type: 'strength', bodyPart: 'legs', weight: 85, reps: 8, sets: 1 },
+      { id: 4, date: '2026-11-16', exercise: '槓鈴臥推', type: 'strength', bodyPart: 'chest', weight: 62, reps: 6, sets: 1 },
+      { id: 5, date: '2026-11-16', exercise: '二頭彎矩', type: 'strength', bodyPart: 'other', weight: 7.5, reps: 10, sets: 1 },
+      { id: 6, date: '2026-11-16', exercise: '啞鈴飛鳥', type: 'strength', bodyPart: 'shoulders', weight: 5, reps: 13, sets: 1 },
+      { id: 7, date: '2026-11-16', exercise: '坡度走', type: 'cardio', bodyPart: null, duration: 40 },
+    ];
+
+    const res = convertV16LogsToV2(aliasLogs, DEFAULT_EXERCISES);
+    const ids = res.workouts[0].exercises.map((e) => e.exerciseId);
+
+    expect(ids).toContain('ex-barbell-squat');
+    expect(ids).toContain('ex-bulgarian-split-squat');
+    expect(ids).toContain('ex-romanian-deadlift');
+    expect(ids).toContain('ex-barbell-bench-press');
+    expect(ids).toContain('ex-db-bicep-curl');
+    expect(ids).toContain('ex-incline-walk');
+    // 肩部「啞鈴飛鳥」不得誤併入胸部 ex-dumbbell-fly
+    expect(ids).not.toContain('ex-dumbbell-fly');
+    expect(res.newExercises).toHaveLength(1);
+    expect(res.newExercises[0].name).toBe('啞鈴飛鳥');
+    expect(res.newExercises[0].bodyPart).toBe('shoulders');
+  });
+
+  it('detects existing custom duplicates and merges workouts, routines, and favorites cleanly', async () => {
+    const testDb = new IronLogDB(`merge-db-${Date.now()}`);
+    await ensureDatabaseInitialized(testDb);
+
+    // 模擬先前舊版匯入留下的自訂重複動作「深蹲」
+    await testDb.exercises.put({
+      id: 'ex-v16-squat',
+      name: '深蹲',
+      type: 'strength',
+      bodyPart: 'legs',
+      equipment: 'other',
+      isCustom: true,
+      isFavorite: true,
+    });
+    await testDb.workouts.put({
+      id: 'wk-merge-1',
+      date: '2026-11-05',
+      name: '腿訓練',
+      startedAt: 1000,
+      finishedAt: 4600,
+      exercises: [
+        {
+          id: 'we-a',
+          exerciseId: 'ex-v16-squat',
+          exerciseName: '深蹲',
+          type: 'strength',
+          bodyPart: 'legs',
+          notes: '舊紀錄備註',
+          sets: [{ id: 's1', tag: 'normal', weightKg: 105, reps: 4, completed: true }],
+        },
+      ],
+    });
+
+    const allEx = await testDb.exercises.toArray();
+    const allWk = await testDb.workouts.toArray();
+    const suggestions = detectMergeableDuplicates(allEx, allWk);
+    expect(suggestions.some((s) => s.source.id === 'ex-v16-squat' && s.target.id === 'ex-barbell-squat')).toBe(true);
+
+    const mergeRes = await mergeExercisesInDb('ex-v16-squat', 'ex-barbell-squat', testDb);
+    expect(mergeRes.updatedWorkouts).toBe(1);
+
+    // 來源已刪除、目標繼承常用星號、歷史紀錄完整轉移
+    expect(await testDb.exercises.get('ex-v16-squat')).toBeUndefined();
+    const target = await testDb.exercises.get('ex-barbell-squat');
+    expect(target?.isFavorite).toBe(true);
+    const updatedWk = await testDb.workouts.get('wk-merge-1');
+    expect(updatedWk?.exercises[0].exerciseId).toBe('ex-barbell-squat');
+    expect(updatedWk?.exercises[0].exerciseName).toBe('槓鈴深蹲');
+    expect(updatedWk?.exercises[0].sets[0].weightKg).toBe(105);
+
+    await testDb.delete();
   });
 });
