@@ -12,6 +12,7 @@ import {
   Search,
   Star,
   Trash2,
+  X,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -231,27 +232,56 @@ export const WorkoutPage: React.FC = () => {
     showToast(`已刪除「${ex.name}」`);
   };
 
-  return (
-    <div className="space-y-5 animate-enter">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">訓練</h1>
-        <Button onClick={() => void startBlankWorkout()} className="sm:w-auto w-full">
-          <Play className="w-3.5 h-3.5 fill-current" /> 開始空白訓練
-        </Button>
-      </div>
+  const filterChips = useMemo(
+    () => [
+      { key: 'all' as ExerciseFilter, label: '全部' },
+      { key: 'favorites' as ExerciseFilter, label: '★ 常用動作' },
+      { key: 'custom' as ExerciseFilter, label: '自訂' },
+      ...BODY_PART_ORDER.map((bp) => ({
+        key: bp as ExerciseFilter,
+        label: BODY_PART_LABELS[bp],
+      })),
+    ],
+    [],
+  );
 
-      <Tabs defaultValue="routines">
-        <TabsList className="grid w-full max-w-sm grid-cols-2">
-          <TabsTrigger value="routines">課表模板 ({routines.length})</TabsTrigger>
-          <TabsTrigger value="exercises">動作庫 ({exercises.length})</TabsTrigger>
-        </TabsList>
+  return (
+    <div className="animate-enter">
+      <Tabs defaultValue="routines" className="space-y-4">
+        {/* Sticky 頂部頁首：整合標題、快速開練鈕與課表／動作庫分段切換 */}
+        <div className="sticky top-14 lg:top-0 z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 pt-2 pb-3 bg-background border-b border-border/80 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">訓練</h1>
+            <Button
+              onClick={() => void startBlankWorkout()}
+              className="min-h-[40px] rounded-full px-4 font-semibold shrink-0"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" /> 開始空白訓練
+            </Button>
+          </div>
+
+          <TabsList className="grid w-full sm:max-w-sm grid-cols-2 h-11 rounded-full bg-surface-well border border-border/70 p-1">
+            <TabsTrigger
+              value="routines"
+              className="rounded-full text-xs font-semibold tabular-nums data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs"
+            >
+              課表模板 ({routines.length})
+            </TabsTrigger>
+            <TabsTrigger
+              value="exercises"
+              className="rounded-full text-xs font-semibold tabular-nums data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs"
+            >
+              動作庫 ({exercises.length})
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         {/* 分頁一：課表模板 */}
-        <TabsContent value="routines" className="space-y-4">
+        <TabsContent value="routines" className="mt-0 space-y-4">
           <Button
             variant="outline"
             onClick={openNewRoutineModal}
-            className="w-full border-dashed h-10"
+            className="w-full border-dashed min-h-[44px] rounded-xl font-medium"
           >
             <Plus className="w-4 h-4" /> 新增課表模板
           </Button>
@@ -261,44 +291,50 @@ export const WorkoutPage: React.FC = () => {
               <Card key={routine.id} className="flex flex-col justify-between">
                 <CardHeader className="pb-3 space-y-2">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: routine.color }}
-                        />
+                    <div className="flex items-stretch gap-2.5 min-w-0">
+                      <span
+                        className="w-1.5 rounded-full shrink-0 self-stretch min-h-[24px]"
+                        style={{ backgroundColor: routine.color }}
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0">
                         <CardTitle className="text-base truncate">{routine.name}</CardTitle>
+                        {routine.description && (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {routine.description}
+                          </p>
+                        )}
                       </div>
-                      {routine.description && (
-                        <p className="text-xs text-muted-foreground mt-1">{routine.description}</p>
-                      )}
                     </div>
                     <div className="flex items-center gap-0.5 shrink-0">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
+                      <button
+                        type="button"
                         onClick={() => setEditingRoutine(JSON.parse(JSON.stringify(routine)))}
+                        aria-label="編輯課表"
                         title="編輯課表"
+                        className="min-h-[40px] min-w-[40px] rounded-lg inline-flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
                       >
-                        <Edit3 className="w-3.5 h-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
+                        <Edit3 className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => void handleDuplicateRoutine(routine)}
+                        aria-label="複製課表"
                         title="複製課表"
+                        className="min-h-[40px] min-w-[40px] rounded-lg inline-flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer"
                       >
-                        <Copy className="w-3.5 h-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
+                        <Copy className="w-4 h-4" />
+                      </button>
+                      <span className="h-5 w-px bg-border mx-0.5" aria-hidden="true" />
+                      <button
+                        type="button"
                         onClick={() => void handleDeleteRoutine(routine.id)}
-                        className="hover:text-destructive"
+                        aria-label="刪除課表"
                         title="刪除課表"
+                        className="min-h-[40px] min-w-[40px] rounded-lg inline-flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
                   </div>
                 </CardHeader>
@@ -313,15 +349,15 @@ export const WorkoutPage: React.FC = () => {
                         return (
                           <div
                             key={re.id}
-                            className="flex items-center justify-between text-xs py-2"
+                            className="flex items-center justify-between text-xs py-2.5"
                           >
                             <span className="text-foreground truncate">
-                              <span className="text-muted-foreground font-mono mr-1.5">
+                              <span className="text-muted-foreground font-mono mr-1.5 tabular-nums">
                                 {idx + 1}.
                               </span>
                               {ex?.name ?? '未知動作'}
                             </span>
-                            <span className="text-muted-foreground tabular-nums shrink-0 ml-2">
+                            <span className="text-muted-foreground font-mono tabular-nums shrink-0 ml-2">
                               {re.targetSets} 組
                             </span>
                           </div>
@@ -331,7 +367,7 @@ export const WorkoutPage: React.FC = () => {
                   </div>
 
                   <Button
-                    className="w-full"
+                    className="w-full min-h-[40px] rounded-full font-semibold"
                     size="sm"
                     onClick={() => void startFromRoutine(routine)}
                   >
@@ -344,11 +380,11 @@ export const WorkoutPage: React.FC = () => {
         </TabsContent>
 
         {/* 分頁二：動作庫與常用動作 */}
-        <TabsContent value="exercises" className="space-y-4">
+        <TabsContent value="exercises" className="mt-0 space-y-4">
           {mergeSuggestions.length > 0 && (
-            <div className="rounded-xl border border-foreground/20 bg-card px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="rounded-xl border border-highlight/35 bg-highlight-soft/60 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="text-xs">
-                <span className="font-semibold text-foreground">
+                <span className="font-semibold text-highlight-text">
                   偵測到 {mergeSuggestions.length} 組重複動作
                 </span>
                 <span className="text-muted-foreground ml-1.5">
@@ -361,70 +397,83 @@ export const WorkoutPage: React.FC = () => {
                   setMergeInitialSourceId(null);
                   setMergeDialogOpen(true);
                 }}
-                className="shrink-0"
+                className="shrink-0 min-h-[36px]"
               >
                 <GitMerge className="w-3.5 h-3.5" /> 一鍵合併
               </Button>
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row gap-2">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+          {/* 搜尋欄（內凹表面）與動作管理按鈕列 */}
+          <div className="flex flex-col gap-2.5">
+            <div className="relative">
+              <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <Input
                 value={exQuery}
                 onChange={(e) => setExQuery(e.target.value)}
                 placeholder="搜尋動作、部位或器材"
-                className="pl-9"
+                className="h-11 pl-10 pr-9 rounded-xl bg-surface-well border-border/80 focus-visible:border-primary"
               />
+              {exQuery && (
+                <button
+                  type="button"
+                  onClick={() => setExQuery('')}
+                  aria-label="清除搜尋"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-md inline-flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
-            <div className="flex gap-2 shrink-0">
+
+            <div className="flex items-center gap-2">
+              <Button
+                onClick={openCreateBlankExercise}
+                className="flex-1 min-h-[42px] rounded-xl font-semibold"
+              >
+                <Plus className="w-4 h-4" /> 新增空白自訂動作
+              </Button>
               <Button
                 variant="outline"
                 onClick={() => {
                   setMergeInitialSourceId(null);
                   setMergeDialogOpen(true);
                 }}
-                className="flex-1 sm:flex-none"
+                className="shrink-0 min-h-[42px] rounded-xl px-4"
               >
                 <GitMerge className="w-4 h-4" />
                 合併動作{mergeSuggestions.length > 0 ? ` (${mergeSuggestions.length})` : ''}
               </Button>
-              <Button
-                variant="outline"
-                onClick={openCreateBlankExercise}
-                className="flex-1 sm:flex-none"
-              >
-                <Plus className="w-4 h-4" /> 新增空白動作
-              </Button>
             </div>
           </div>
 
-          {/* 換行式篩選晶片：避免寬度變化時裁切 */}
-          <div className="flex flex-wrap gap-1.5">
-            {[
-              { key: 'all' as ExerciseFilter, label: '全部' },
-              { key: 'favorites' as ExerciseFilter, label: '★ 常用動作' },
-              { key: 'custom' as ExerciseFilter, label: '自訂' },
-              ...BODY_PART_ORDER.map((bp) => ({
-                key: bp as ExerciseFilter,
-                label: BODY_PART_LABELS[bp],
-              })),
-            ].map((chip) => (
-              <button
-                key={chip.key}
-                type="button"
-                onClick={() => setExFilter(chip.key)}
-                className={cn(
-                  'px-2.5 py-1 rounded-md text-xs font-medium transition-colors border cursor-pointer',
-                  exFilter === chip.key
-                    ? 'bg-primary text-primary-foreground border-primary'
-                    : 'bg-card text-muted-foreground border-border hover:text-foreground',
-                )}
-              >
-                {chip.label}
-              </button>
-            ))}
+          {/* 14 顆完整換行式篩選晶片（無裁切） */}
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="部位與常用篩選">
+            {filterChips.map((chip) => {
+              const isActive = exFilter === chip.key;
+              const isFavChip = chip.key === 'favorites';
+
+              return (
+                <button
+                  key={chip.key}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => setExFilter(chip.key)}
+                  className={cn(
+                    'px-3 py-1.5 min-h-[34px] rounded-full text-xs font-medium transition-colors border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    isFavChip
+                      ? isActive
+                        ? 'bg-highlight text-highlight-foreground border-highlight font-semibold'
+                        : 'bg-highlight-soft text-highlight-text border-highlight/30 hover:bg-highlight/20'
+                      : isActive
+                        ? 'bg-primary text-primary-foreground border-primary font-semibold'
+                        : 'bg-card text-muted-foreground border-border hover:text-foreground hover:border-foreground/25',
+                  )}
+                >
+                  {chip.label}
+                </button>
+              );
+            })}
           </div>
 
           {filteredExercises.length === 0 ? (
@@ -442,36 +491,42 @@ export const WorkoutPage: React.FC = () => {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
               {filteredExercises.map((ex) => {
                 const usage = usageMap.get(ex.id);
                 return (
-                  <div
+                  <article
                     key={ex.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => void startWithExercise(ex)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        void startWithExercise(ex);
-                      }
-                    }}
-                    title={`點擊直接以「${ex.name}」開始訓練`}
-                    className="group rounded-xl border border-border bg-card px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer transition-colors hover:border-foreground/30 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="group rounded-xl border border-border bg-card px-3 py-2.5 flex items-center justify-between gap-2 transition-colors hover:border-foreground/25"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-7 h-7 rounded-lg bg-secondary text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground flex items-center justify-center shrink-0 transition-colors">
-                        <Play className="w-3 h-3 fill-current ml-0.5" />
-                      </div>
-                      <div className="min-w-0">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <button
+                        type="button"
+                        onClick={() => void startWithExercise(ex)}
+                        aria-label={`立即開始${ex.name}`}
+                        title={`點擊直接以「${ex.name}」開始訓練`}
+                        className="h-10 w-10 rounded-full shrink-0 inline-flex items-center justify-center transition-colors cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90 dark:bg-surface-well dark:text-highlight-text dark:border dark:border-highlight/45 dark:hover:bg-highlight dark:hover:text-highlight-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <Play className="w-4 h-4 fill-current ml-0.5" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => void startWithExercise(ex)}
+                        title={`點擊直接以「${ex.name}」開始訓練`}
+                        className="min-w-0 flex-1 text-left py-0.5 rounded-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
                         <div className="flex items-center gap-1.5">
-                          <span className="font-medium text-sm text-foreground truncate">
+                          <span className="font-semibold text-sm text-foreground truncate">
                             {ex.name}
                           </span>
-                          {ex.isCustom && <Badge variant="outline">自訂</Badge>}
+                          {ex.isCustom && (
+                            <Badge variant="secondary" className="shrink-0 text-[10px] px-1.5 py-0">
+                              自訂
+                            </Badge>
+                          )}
                         </div>
-                        <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5 tabular-nums">
+                        <div className="text-xs text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 tabular-nums">
                           <span>{BODY_PART_LABELS[ex.bodyPart]}</span>
                           <span>·</span>
                           <span>{EQUIPMENT_LABELS[ex.equipment]}</span>
@@ -488,47 +543,51 @@ export const WorkoutPage: React.FC = () => {
                             </>
                           )}
                         </div>
-                      </div>
+                      </button>
                     </div>
 
-                    <div
-                      className="flex items-center gap-0.5 shrink-0"
-                      onClick={(e) => e.stopPropagation()}
-                    >
+                    <div className="flex items-center gap-0.5 shrink-0">
                       <button
                         type="button"
                         onClick={() => void toggleExerciseFavorite(ex.id)}
+                        aria-label={ex.isFavorite ? '移出常用' : '加入常用'}
                         title={ex.isFavorite ? '移出常用' : '加入常用'}
                         className={cn(
-                          'p-1.5 rounded-md transition-colors cursor-pointer',
+                          'min-h-[40px] min-w-[40px] rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                           ex.isFavorite
-                            ? 'text-amber-500'
-                            : 'text-muted-foreground/40 hover:text-amber-500',
+                            ? 'text-highlight-text'
+                            : 'text-muted-foreground/45 hover:text-highlight-text',
                         )}
                       >
                         <Star className={cn('w-4 h-4', ex.isFavorite && 'fill-current')} />
                       </button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
+
+                      <button
+                        type="button"
                         onClick={() => openEditExercise(ex)}
+                        aria-label={`編輯${ex.name}`}
                         title="編輯動作"
+                        className="min-h-[40px] min-w-[40px] rounded-lg inline-flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <Edit3 className="w-3.5 h-3.5" />
-                      </Button>
+                        <Edit3 className="w-4 h-4" />
+                      </button>
+
                       {ex.isCustom && (
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => void handleDeleteExercise(ex)}
-                          className="hover:text-destructive"
-                          title="刪除自訂動作"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </Button>
+                        <>
+                          <span className="h-5 w-px bg-border mx-0.5" aria-hidden="true" />
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteExercise(ex)}
+                            aria-label={`刪除自訂動作${ex.name}`}
+                            title="刪除自訂動作"
+                            className="min-h-[40px] min-w-[40px] rounded-lg inline-flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </>
                       )}
                     </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>
@@ -612,7 +671,7 @@ export const WorkoutPage: React.FC = () => {
                       return (
                         <div
                           key={re.id}
-                          className="p-2.5 rounded-lg border border-border bg-muted/30 flex items-center justify-between gap-2"
+                          className="p-2.5 rounded-lg border border-border bg-surface-well flex items-center justify-between gap-2"
                         >
                           <span className="text-xs font-medium text-foreground truncate">
                             {idx + 1}. {ex?.name ?? '未知動作'}
@@ -760,7 +819,7 @@ export const WorkoutPage: React.FC = () => {
                     id="custom-bp"
                     value={formBodyPart}
                     onChange={(e) => setFormBodyPart(e.target.value as BodyPart)}
-                    className="flex h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40"
+                    className="flex h-9 w-full rounded-lg border border-input bg-surface-well px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40"
                   >
                     {BODY_PART_ORDER.filter((b) => b !== 'cardio').map((b) => (
                       <option key={b} value={b}>
@@ -776,7 +835,7 @@ export const WorkoutPage: React.FC = () => {
                   id="custom-eq"
                   value={formEquipment}
                   onChange={(e) => setFormEquipment(e.target.value as Equipment)}
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40"
+                  className="flex h-9 w-full rounded-lg border border-input bg-surface-well px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40"
                 >
                   {EQUIPMENT_ORDER.map((eq) => (
                     <option key={eq} value={eq}>
@@ -803,9 +862,9 @@ export const WorkoutPage: React.FC = () => {
               </div>
             )}
 
-            <div className="flex items-center justify-between rounded-lg border border-border px-3.5 py-2.5">
+            <div className="flex items-center justify-between rounded-lg border border-border bg-surface-well px-3.5 py-2.5">
               <div className="flex items-center gap-2">
-                <Star className="w-4 h-4 text-amber-500 fill-current" />
+                <Star className="w-4 h-4 text-highlight-text fill-current" />
                 <span className="text-sm font-medium">釘選為常用動作</span>
               </div>
               <Switch checked={formFavorite} onCheckedChange={setFormFavorite} />

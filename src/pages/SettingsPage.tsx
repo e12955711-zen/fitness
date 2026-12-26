@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  Check,
   Download,
   FileSpreadsheet,
   Moon,
@@ -34,6 +35,17 @@ import {
   importV16LogsIntoDb,
   triggerFileDownload,
 } from '@/utils/migration';
+
+const THEME_OPTIONS: {
+  key: ThemeMode;
+  label: string;
+  subtitle: string;
+  icon: React.FC<{ className?: string }>;
+}[] = [
+  { key: 'system', label: '跟隨系統', subtitle: '自動切換日夜', icon: Smartphone },
+  { key: 'light', label: '北歐淺色', subtitle: '暖石紙 × 深松綠', icon: Sun },
+  { key: 'dark', label: '黑金深色', subtitle: '霧碳黑 × 琥珀金', icon: Moon },
+];
 
 export const SettingsPage: React.FC = () => {
   const { settings, showToast } = useWorkout();
@@ -107,67 +119,118 @@ export const SettingsPage: React.FC = () => {
 
   return (
     <div className="space-y-5 max-w-2xl animate-enter">
-      <h1 className="text-2xl font-semibold tracking-tight text-foreground">設定</h1>
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">設定</h1>
+        <p className="text-xs text-muted-foreground mt-1">
+          外觀雙主題、訓練預設參數與本機離線備份管理
+        </p>
+      </div>
 
-      {/* 偏好設定 */}
+      {/* 外觀雙主題選擇器 */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle>一般偏好</CardTitle>
+          <CardTitle>外觀主題</CardTitle>
+          <CardDescription>日間採用溫潤北歐淺色，夜間與健身房推薦硬派黑金深色</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-3 gap-2.5">
+            {THEME_OPTIONS.map((opt) => {
+              const Icon = opt.icon;
+              const selected = settings.theme === opt.key;
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => void updateAppSettings({ theme: opt.key })}
+                  className={cn(
+                    'relative flex flex-col items-start gap-2.5 rounded-xl border p-3 text-left transition-all duration-150 cursor-pointer',
+                    selected
+                      ? 'border-primary bg-primary/[0.05] dark:bg-highlight-soft/45 ring-2 ring-primary/20'
+                      : 'border-border bg-surface-well/60 hover:bg-accent/60',
+                  )}
+                >
+                  {/* 迷你雙主題色票預覽條 */}
+                  <div className="w-full h-7 rounded-lg overflow-hidden border border-border/70 flex">
+                    {opt.key === 'light' && (
+                      <div className="w-full h-full bg-[#FFF9EF] flex items-center justify-between px-2">
+                        <span className="w-6 h-2 rounded-full bg-[#0F3023]" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#A04020]" />
+                      </div>
+                    )}
+                    {opt.key === 'dark' && (
+                      <div className="w-full h-full bg-[#111317] flex items-center justify-between px-2">
+                        <span className="w-6 h-2 rounded-full bg-[#E8A838]" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]" />
+                      </div>
+                    )}
+                    {opt.key === 'system' && (
+                      <>
+                        <div className="w-1/2 h-full bg-[#FFF9EF] flex items-center justify-center">
+                          <span className="w-3.5 h-1.5 rounded-full bg-[#0F3023]" />
+                        </div>
+                        <div className="w-1/2 h-full bg-[#111317] flex items-center justify-center">
+                          <span className="w-3.5 h-1.5 rounded-full bg-[#E8A838]" />
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="w-full flex items-center justify-between gap-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Icon
+                        className={cn(
+                          'w-3.5 h-3.5 shrink-0',
+                          selected ? 'text-primary dark:text-highlight-text' : 'text-muted-foreground',
+                        )}
+                      />
+                      <span
+                        className={cn(
+                          'text-xs font-semibold truncate',
+                          selected ? 'text-foreground' : 'text-foreground/85',
+                        )}
+                      >
+                        {opt.label}
+                      </span>
+                    </div>
+                    {selected && (
+                      <span className="w-4 h-4 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+                        <Check className="w-2.5 h-2.5 stroke-[3]" />
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground leading-tight -mt-1.5">
+                    {opt.subtitle}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 訓練偏好設定 */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle>訓練偏好</CardTitle>
+          <CardDescription>計量單位、每週目標與組間計時器預設值</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* 主題 */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div>
-              <div className="text-sm font-medium text-foreground">外觀主題</div>
-              <div className="text-xs text-muted-foreground">跟隨系統或固定深淺色</div>
-            </div>
-            <div className="inline-flex rounded-lg bg-muted p-1 w-fit">
-              {(
-                [
-                  { k: 'system', l: '系統', icon: Smartphone },
-                  { k: 'light', l: '淺色', icon: Sun },
-                  { k: 'dark', l: '深色', icon: Moon },
-                ] as { k: ThemeMode; l: string; icon: React.FC<{ className?: string }> }[]
-              ).map((opt) => {
-                const Icon = opt.icon;
-                return (
-                  <button
-                    key={opt.k}
-                    type="button"
-                    onClick={() => void updateAppSettings({ theme: opt.k })}
-                    className={cn(
-                      'px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer',
-                      settings.theme === opt.k
-                        ? 'bg-card text-foreground shadow-xs'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    {opt.l}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <Separator />
-
           {/* 重量單位 */}
           <div className="flex items-center justify-between gap-3">
             <div>
-              <div className="text-sm font-medium text-foreground">重量單位</div>
-              <div className="text-xs text-muted-foreground">底層統一以公斤儲存</div>
+              <div className="text-sm font-semibold text-foreground">重量單位</div>
+              <div className="text-xs text-muted-foreground">底層統一以公斤儲存並即時換算</div>
             </div>
-            <div className="inline-flex rounded-lg bg-muted p-1">
+            <div className="inline-flex rounded-xl bg-surface-well border border-border/60 p-1">
               {(['kg', 'lb'] as WeightUnit[]).map((u) => (
                 <button
                   key={u}
                   type="button"
                   onClick={() => void updateAppSettings({ weightUnit: u })}
                   className={cn(
-                    'px-3.5 py-1 rounded-md text-xs font-medium uppercase transition-colors cursor-pointer',
+                    'min-w-[44px] h-8 px-3 rounded-lg text-xs font-bold uppercase transition-all cursor-pointer',
                     settings.weightUnit === u
-                      ? 'bg-card text-foreground shadow-xs'
+                      ? 'bg-primary text-primary-foreground shadow-xs'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
@@ -180,25 +243,25 @@ export const SettingsPage: React.FC = () => {
           <Separator />
 
           {/* 每週目標 */}
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <div className="text-sm font-medium text-foreground">每週訓練目標</div>
-              <div className="text-xs text-muted-foreground">天數達標即累計連續週數</div>
+              <div className="text-sm font-semibold text-foreground">每週訓練目標</div>
+              <div className="text-xs text-muted-foreground">每週天數達標即累計連續週數</div>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               {[2, 3, 4, 5, 6].map((d) => (
                 <button
                   key={d}
                   type="button"
                   onClick={() => void updateAppSettings({ weeklyGoalDays: d })}
                   className={cn(
-                    'w-8 h-8 rounded-md text-xs font-medium tabular-nums border transition-colors cursor-pointer',
+                    'w-10 h-10 rounded-xl text-xs font-bold tabular-nums border transition-all cursor-pointer',
                     settings.weeklyGoalDays === d
-                      ? 'bg-primary text-primary-foreground border-primary'
-                      : 'bg-background text-muted-foreground border-border hover:text-foreground',
+                      ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                      : 'bg-surface-well text-muted-foreground border-border hover:text-foreground hover:bg-accent',
                   )}
                 >
-                  {d}
+                  {d}天
                 </button>
               ))}
             </div>
@@ -207,22 +270,22 @@ export const SettingsPage: React.FC = () => {
           <Separator />
 
           {/* 預設休息時間 */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <div className="text-sm font-medium text-foreground">預設組間休息</div>
+              <div className="text-sm font-semibold text-foreground">預設組間休息</div>
               <div className="text-xs text-muted-foreground">動作未單獨設定時的倒數秒數</div>
             </div>
-            <div className="flex items-center gap-1 flex-wrap">
+            <div className="flex items-center gap-1.5 flex-wrap">
               {[60, 90, 120, 150, 180].map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => void updateAppSettings({ defaultRestSeconds: s })}
                   className={cn(
-                    'px-2.5 py-1 rounded-md text-xs font-medium tabular-nums border transition-colors cursor-pointer',
+                    'h-9 px-3 rounded-lg text-xs font-semibold tabular-nums border transition-all cursor-pointer',
                     settings.defaultRestSeconds === s
-                      ? 'bg-primary text-primary-foreground border-primary'
-                      : 'bg-background text-muted-foreground border-border hover:text-foreground',
+                      ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                      : 'bg-surface-well text-muted-foreground border-border hover:text-foreground hover:bg-accent',
                   )}
                 >
                   {s}s
@@ -234,9 +297,9 @@ export const SettingsPage: React.FC = () => {
           <Separator />
 
           {/* 音效與震動 Switch */}
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3 py-0.5">
             <div>
-              <div className="text-sm font-medium text-foreground">休息結束提示音</div>
+              <div className="text-sm font-semibold text-foreground">休息結束提示音</div>
               <div className="text-xs text-muted-foreground">倒數歸零時播放短音提醒</div>
             </div>
             <Switch
@@ -245,9 +308,9 @@ export const SettingsPage: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-3 py-0.5">
             <div>
-              <div className="text-sm font-medium text-foreground">休息結束震動</div>
+              <div className="text-sm font-semibold text-foreground">休息結束震動</div>
               <div className="text-xs text-muted-foreground">支援行動裝置震動回饋</div>
             </div>
             <Switch
@@ -260,27 +323,41 @@ export const SettingsPage: React.FC = () => {
 
       {/* 資料備份與遷移 */}
       <Card>
-        <CardHeader className="pb-3 flex-row items-center justify-between space-y-0">
-          <div>
-            <CardTitle>本機資料與備份</CardTitle>
-            <CardDescription className="mt-1 tabular-nums">
-              {workouts.length} 場訓練 · {exercisesCount} 動作 · {bodyMetricsCount} 筆身體紀錄
-            </CardDescription>
-          </div>
+        <CardHeader className="pb-3">
+          <CardTitle>本機資料與備份</CardTitle>
+          <CardDescription>所有資料離線儲存於瀏覽器 IndexedDB，建議定期匯出備份</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-4">
+          {/* 本機資料統計摘要 */}
+          <div className="grid grid-cols-3 divide-x divide-border rounded-xl border border-border/70 bg-surface-well p-3 text-center">
+            <div>
+              <div className="text-lg font-bold tabular-nums text-foreground">{workouts.length}</div>
+              <div className="text-[11px] text-muted-foreground mt-0.5">訓練場次</div>
+            </div>
+            <div>
+              <div className="text-lg font-bold tabular-nums text-foreground">{exercisesCount}</div>
+              <div className="text-[11px] text-muted-foreground mt-0.5">動作總數</div>
+            </div>
+            <div>
+              <div className="text-lg font-bold tabular-nums text-foreground">
+                {bodyMetricsCount}
+              </div>
+              <div className="text-[11px] text-muted-foreground mt-0.5">身體紀錄</div>
+            </div>
+          </div>
+
           {v16Detected.count > 0 && (
             <>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-lg border border-border bg-muted/30">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-highlight/30 bg-highlight-soft/65">
                 <div>
-                  <div className="text-xs font-medium text-foreground">
-                    本機 V16 舊版資料 ({v16Detected.count} 筆)
+                  <div className="text-xs font-semibold text-highlight-text">
+                    偵測到本機 V16 舊版資料（{v16Detected.count} 筆）
                   </div>
-                  <div className="text-[11px] text-muted-foreground">
+                  <div className="text-[11px] text-muted-foreground mt-0.5">
                     自動去重並轉換為 V2 格式，不刪除原始資料
                   </div>
                 </div>
-                <Button size="sm" onClick={() => void handleMigrateV16Local()}>
+                <Button size="sm" variant="highlight" onClick={() => void handleMigrateV16Local()}>
                   執行遷移
                 </Button>
               </div>
@@ -288,57 +365,64 @@ export const SettingsPage: React.FC = () => {
             </>
           )}
 
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <div className="text-sm font-medium text-foreground">匯出 JSON 備份</div>
-              <div className="text-xs text-muted-foreground">
-                包含訓練紀錄、課表模板、自訂動作與身體數據
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div className="text-sm font-semibold text-foreground">匯出 JSON 備份</div>
+                <div className="text-xs text-muted-foreground">
+                  包含訓練紀錄、課表模板、自訂動作與身體數據
+                </div>
               </div>
-            </div>
-            <Button variant="outline" size="sm" onClick={() => void handleExportJson()}>
-              <Download className="w-3.5 h-3.5" /> 匯出 JSON
-            </Button>
-          </div>
-
-          <Separator />
-
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <div className="text-sm font-medium text-foreground">匯出 CSV 明細</div>
-              <div className="text-xs text-muted-foreground">
-                可直接以 Excel 或 Google 試算表開啟
-              </div>
-            </div>
-            <Button variant="outline" size="sm" onClick={handleExportCsv}>
-              <FileSpreadsheet className="w-3.5 h-3.5" /> 匯出 CSV
-            </Button>
-          </div>
-
-          <Separator />
-
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <div className="text-sm font-medium text-foreground">匯入備份檔</div>
-              <div className="text-xs text-muted-foreground">
-                同時支援 V2 與舊版 V16 的 .json 備份
-              </div>
-            </div>
-            <div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".json"
-                onChange={(e) => void handleImportFile(e)}
-                className="hidden"
-              />
-              <Button variant="secondary" size="sm" onClick={() => fileInputRef.current?.click()}>
-                <Upload className="w-3.5 h-3.5" /> 選擇檔案
+              <Button variant="outline" size="sm" onClick={() => void handleExportJson()} className="h-9 shrink-0">
+                <Download className="w-3.5 h-3.5" /> 匯出 JSON
               </Button>
+            </div>
+
+            <Separator />
+
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div className="text-sm font-semibold text-foreground">匯出 CSV 明細</div>
+                <div className="text-xs text-muted-foreground">
+                  可直接以 Excel 或 Google 試算表開啟分析
+                </div>
+              </div>
+              <Button variant="outline" size="sm" onClick={handleExportCsv} className="h-9 shrink-0">
+                <FileSpreadsheet className="w-3.5 h-3.5" /> 匯出 CSV
+              </Button>
+            </div>
+
+            <Separator />
+
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div className="text-sm font-semibold text-foreground">匯入備份檔</div>
+                <div className="text-xs text-muted-foreground">
+                  同時支援 V2 與舊版 V16 的 .json 備份
+                </div>
+              </div>
+              <div className="shrink-0">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".json"
+                  onChange={(e) => void handleImportFile(e)}
+                  className="hidden"
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="h-9"
+                >
+                  <Upload className="w-3.5 h-3.5" /> 選擇檔案
+                </Button>
+              </div>
             </div>
           </div>
 
           {importStatus && (
-            <div className="p-3 rounded-lg border border-border bg-muted/40 text-xs text-foreground">
+            <div className="p-3 rounded-xl border border-border bg-surface-well text-xs text-foreground leading-relaxed">
               {importStatus}
             </div>
           )}
@@ -346,10 +430,10 @@ export const SettingsPage: React.FC = () => {
       </Card>
 
       {/* 危險操作 */}
-      <Card className="border-destructive/30">
+      <Card className="border-destructive/35 bg-destructive/[0.02]">
         <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-medium text-destructive">清空本機資料</div>
+            <div className="text-sm font-semibold text-destructive">清空本機資料</div>
             <div className="text-xs text-muted-foreground mt-0.5">
               刪除所有訓練、身體數據與自訂項目，並還原預設動作庫。
             </div>
@@ -358,7 +442,7 @@ export const SettingsPage: React.FC = () => {
             variant="destructive"
             size="sm"
             onClick={() => setClearConfirmOpen(true)}
-            className="shrink-0"
+            className="h-9 shrink-0"
           >
             <Trash2 className="w-3.5 h-3.5" /> 清空資料
           </Button>
@@ -366,7 +450,7 @@ export const SettingsPage: React.FC = () => {
       </Card>
 
       <div className="text-center text-[11px] text-muted-foreground py-1">
-        IronLog 2.0 · IndexedDB 離線 PWA
+        IronLog Pro 2.0 · Warm Nordic Light &amp; Tactile Carbon
       </div>
 
       <Dialog open={clearConfirmOpen} onOpenChange={setClearConfirmOpen}>

@@ -146,7 +146,7 @@ export const MergeExercisesDialog: React.FC<MergeExercisesDialogProps> = ({
       <DialogContent className="max-w-lg max-h-[85vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <GitMerge className="w-4 h-4" /> 合併重複動作
+            <GitMerge className="w-4 h-4 text-highlight-text" /> 合併重複動作
           </DialogTitle>
           <DialogDescription>
             所有歷史訓練組數、分析圖表與課表都會無損轉移至目標動作，不會遺失紀錄。
@@ -158,16 +158,20 @@ export const MergeExercisesDialog: React.FC<MergeExercisesDialogProps> = ({
           onValueChange={(v) => setTab(v as 'auto' | 'manual')}
           className="flex-1 flex flex-col min-h-0"
         >
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="auto">自動偵測 ({suggestions.length})</TabsTrigger>
-            <TabsTrigger value="manual">手動合併</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-2 bg-surface-well border border-border/70">
+            <TabsTrigger value="auto" className="min-h-[36px]">
+              自動偵測 ({suggestions.length})
+            </TabsTrigger>
+            <TabsTrigger value="manual" className="min-h-[36px]">
+              手動合併
+            </TabsTrigger>
           </TabsList>
 
           {/* 分頁 1：智慧偵測配對 */}
           <TabsContent value="auto" className="flex-1 flex flex-col min-h-0 space-y-3">
             {suggestions.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-border p-8 text-center space-y-1.5">
-                <div className="text-sm font-medium text-foreground">沒有偵測到重複動作</div>
+              <div className="rounded-xl border border-dashed border-border bg-surface-well/50 p-8 text-center space-y-1.5">
+                <div className="text-sm font-semibold text-foreground">沒有偵測到重複動作</div>
                 <p className="text-xs text-muted-foreground">
                   如需把不同名稱的動作合在一起，可切換至「手動合併」。
                 </p>
@@ -182,10 +186,10 @@ export const MergeExercisesDialog: React.FC<MergeExercisesDialogProps> = ({
                         key={item.source.id}
                         onClick={() => toggleChecked(item.source.id)}
                         className={cn(
-                          'p-3 rounded-lg border cursor-pointer transition-colors flex items-center gap-3',
+                          'min-h-[56px] p-3.5 rounded-xl border cursor-pointer transition-colors flex items-center gap-3',
                           checked
-                            ? 'border-foreground bg-secondary/60'
-                            : 'border-border bg-card hover:bg-accent/40',
+                            ? 'border-primary bg-highlight-soft/35'
+                            : 'border-border/80 bg-card hover:bg-surface-well',
                         )}
                       >
                         <div
@@ -193,10 +197,10 @@ export const MergeExercisesDialog: React.FC<MergeExercisesDialogProps> = ({
                             'w-5 h-5 rounded-md flex items-center justify-center shrink-0 border transition-colors',
                             checked
                               ? 'bg-primary border-primary text-primary-foreground'
-                              : 'border-input bg-background',
+                              : 'border-border bg-surface-well',
                           )}
                         >
-                          {checked && <Check className="w-3.5 h-3.5" />}
+                          {checked && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
                         </div>
 
                         <div className="min-w-0 flex-1 space-y-1">
@@ -204,7 +208,7 @@ export const MergeExercisesDialog: React.FC<MergeExercisesDialogProps> = ({
                             <span className="font-semibold text-foreground">
                               {item.source.name}
                             </span>
-                            <Badge variant="outline" className="tabular-nums">
+                            <Badge className="bg-highlight-soft text-highlight-text border-highlight/30 font-mono tabular-nums">
                               {item.sourceUsageCount} 次
                             </Badge>
                             <ArrowRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
@@ -221,11 +225,12 @@ export const MergeExercisesDialog: React.FC<MergeExercisesDialogProps> = ({
                   })}
                 </div>
 
-                <DialogFooter className="pt-1">
-                  <Button variant="outline" onClick={onClose}>
+                <DialogFooter className="pt-1 gap-2">
+                  <Button variant="outline" className="min-h-[40px]" onClick={onClose}>
                     取消
                   </Button>
                   <Button
+                    className="min-h-[40px] font-semibold"
                     disabled={checkedIds.length === 0 || merging}
                     onClick={() => void handleBatchMerge()}
                   >
@@ -247,7 +252,7 @@ export const MergeExercisesDialog: React.FC<MergeExercisesDialogProps> = ({
                   setSourceId(e.target.value);
                   if (e.target.value === targetId) setTargetId('');
                 }}
-                className="flex h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40"
+                className="flex h-10 w-full rounded-lg border border-border/80 bg-surface-well px-3 text-sm text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
               >
                 <option value="">選擇來源動作...</option>
                 {sortedSources.map((ex) => {
@@ -270,7 +275,7 @@ export const MergeExercisesDialog: React.FC<MergeExercisesDialogProps> = ({
                 value={targetId}
                 onChange={(e) => setTargetId(e.target.value)}
                 disabled={!sourceId}
-                className="flex h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 disabled:opacity-50"
+                className="flex h-10 w-full rounded-lg border border-border/80 bg-surface-well px-3 text-sm text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:opacity-50"
               >
                 <option value="">選擇目標動作...</option>
                 {sortedTargets.map((ex) => {
@@ -287,11 +292,11 @@ export const MergeExercisesDialog: React.FC<MergeExercisesDialogProps> = ({
             </div>
 
             {selectedSource && selectedTarget && (
-              <div className="rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground space-y-1">
-                <div className="font-medium text-foreground flex items-center gap-1.5 flex-wrap">
+              <div className="rounded-xl border border-highlight/35 bg-surface-well p-3.5 text-xs text-muted-foreground space-y-1">
+                <div className="font-semibold text-foreground flex items-center gap-1.5 flex-wrap">
                   <span>{selectedSource.name}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                  <span>{selectedTarget.name}</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-highlight-text" />
+                  <span className="text-highlight-text">{selectedTarget.name}</span>
                 </div>
                 <p>
                   會將「{selectedSource.name}」的 {usageMap.get(selectedSource.id)?.count ?? 0}{' '}
@@ -300,11 +305,12 @@ export const MergeExercisesDialog: React.FC<MergeExercisesDialogProps> = ({
               </div>
             )}
 
-            <DialogFooter>
-              <Button variant="outline" onClick={onClose}>
+            <DialogFooter className="gap-2">
+              <Button variant="outline" className="min-h-[40px]" onClick={onClose}>
                 取消
               </Button>
               <Button
+                className="min-h-[40px] font-semibold"
                 disabled={!sourceId || !targetId || merging}
                 onClick={() => void handleManualMerge()}
               >
