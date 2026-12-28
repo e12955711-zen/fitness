@@ -983,7 +983,7 @@ export const AnalyticsPage: React.FC = () => {
                       <Input
                         id="body-weight"
                         type="number"
-                        step="0.1"
+                        step="0.001"
                         inputMode="decimal"
                         value={bodyWeight}
                         onChange={(e) => setBodyWeight(e.target.value)}
@@ -996,7 +996,7 @@ export const AnalyticsPage: React.FC = () => {
                       <Input
                         id="body-fat"
                         type="number"
-                        step="0.1"
+                        step="0.001"
                         inputMode="decimal"
                         value={bodyFat}
                         onChange={(e) => setBodyFat(e.target.value)}
@@ -1027,7 +1027,7 @@ export const AnalyticsPage: React.FC = () => {
                           <Label>{f.label}</Label>
                           <Input
                             type="number"
-                            step="0.1"
+                            step="0.001"
                             inputMode="decimal"
                             value={f.val}
                             onChange={(e) => f.set(e.target.value)}

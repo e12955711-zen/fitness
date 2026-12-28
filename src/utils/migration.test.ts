@@ -134,7 +134,8 @@ describe('V16 migration & V2 backup roundtrip', () => {
       { id: 4, date: '2026-11-16', exercise: '槓鈴臥推', type: 'strength', bodyPart: 'chest', weight: 62, reps: 6, sets: 1 },
       { id: 5, date: '2026-11-16', exercise: '二頭彎矩', type: 'strength', bodyPart: 'other', weight: 7.5, reps: 10, sets: 1 },
       { id: 6, date: '2026-11-16', exercise: '啞鈴飛鳥', type: 'strength', bodyPart: 'shoulders', weight: 5, reps: 13, sets: 1 },
-      { id: 7, date: '2026-11-16', exercise: '坡度走', type: 'cardio', bodyPart: null, duration: 40 },
+      { id: 7, date: '2026-11-16', exercise: '啞鈴飛鳥', type: 'strength', bodyPart: 'chest', weight: 10, reps: 12, sets: 1 },
+      { id: 8, date: '2026-11-16', exercise: '坡度走', type: 'cardio', bodyPart: null, duration: 40 },
     ];
 
     const res = convertV16LogsToV2(aliasLogs, DEFAULT_EXERCISES);
@@ -146,11 +147,63 @@ describe('V16 migration & V2 backup roundtrip', () => {
     expect(ids).toContain('ex-barbell-bench-press');
     expect(ids).toContain('ex-db-bicep-curl');
     expect(ids).toContain('ex-incline-walk');
-    // 肩部「啞鈴飛鳥」不得誤併入胸部 ex-dumbbell-fly
-    expect(ids).not.toContain('ex-dumbbell-fly');
+    // 肩部「啞鈴飛鳥」應自動對齊內建肩部 ex-dumbbell-fly
+    expect(ids).toContain('ex-dumbbell-fly');
+    // 胸部「啞鈴飛鳥」不得誤併入肩部 ex-dumbbell-fly
     expect(res.newExercises).toHaveLength(1);
     expect(res.newExercises[0].name).toBe('啞鈴飛鳥');
-    expect(res.newExercises[0].bodyPart).toBe('shoulders');
+    expect(res.newExercises[0].bodyPart).toBe('chest');
+  });
+
+  it('migrates legacy built-in ex-dumbbell-fly from chest to shoulders in existing databases', async () => {
+    const testDb = new IronLogDB(`fly-migrate-db-${Date.now()}`);
+    await testDb.settings.put({
+      key: 'app_settings',
+      theme: 'dark',
+      weightUnit: 'kg',
+      weeklyGoalDays: 3,
+      defaultRestSeconds: 90,
+      restSoundEnabled: true,
+      restVibrateEnabled: true,
+      v16Migrated: false,
+      seededDefaults: true,
+    });
+    await testDb.exercises.put({
+      id: 'ex-dumbbell-fly',
+      name: '啞鈴飛鳥',
+      type: 'strength',
+      bodyPart: 'chest',
+      equipment: 'dumbbell',
+      defaultRestSeconds: 60,
+      isCustom: false,
+    });
+    await testDb.workouts.put({
+      id: 'wk-fly-1',
+      date: '2026-12-20',
+      name: '肩訓練',
+      startedAt: 1000,
+      exercises: [
+        {
+          id: 'we-fly-1',
+          exerciseId: 'ex-dumbbell-fly',
+          exerciseName: '啞鈴飛鳥',
+          type: 'strength',
+          bodyPart: 'chest',
+          sets: [{ id: 's1', tag: 'normal', weightKg: 7.125, reps: 12, completed: true }],
+        },
+      ],
+    });
+
+    await ensureDatabaseInitialized(testDb);
+
+    const updatedEx = await testDb.exercises.get('ex-dumbbell-fly');
+    expect(updatedEx?.bodyPart).toBe('shoulders');
+    const updatedWk = await testDb.workouts.get('wk-fly-1');
+    expect(updatedWk?.exercises[0].bodyPart).toBe('shoulders');
+    const updatedSettings = await testDb.settings.get('app_settings');
+    expect(updatedSettings?.migratedDumbbellFlyToShoulders).toBe(true);
+
+    await testDb.delete();
   });
 
   it('detects existing custom duplicates and merges workouts, routines, and favorites cleanly', async () => {

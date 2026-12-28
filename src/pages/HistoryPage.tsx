@@ -152,7 +152,7 @@ export const HistoryPage: React.FC = () => {
         volume += calculateWorkoutSummary(w).totalVolumeKg;
       }
     }
-    return { days: days.size, volume: Math.round(volume * 10) / 10 };
+    return { days: days.size, volume: Math.round(volume * 1000) / 1000 };
   }, [monthPrefix, workouts]);
 
   const displayedWorkouts = useMemo(() => {

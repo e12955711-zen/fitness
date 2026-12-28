@@ -15,6 +15,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { DecimalInput } from '@/components/ui/decimal-input';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -360,17 +361,13 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
               {exercise.type === 'strength' && (
                 <>
                   <div className="min-w-0">
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      step="0.5"
-                      min="0"
+                    <DecimalInput
+                      maxDecimals={3}
                       disabled={set.completed}
-                      value={kgToDisplay(set.weightKg, unit) ?? ''}
-                      onChange={(e) => {
-                        const raw = e.target.value;
+                      value={kgToDisplay(set.weightKg, unit)}
+                      onValueChange={(val) => {
                         updateSet(sIdx, {
-                          weightKg: raw === '' ? null : displayToKg(parseFloat(raw), unit),
+                          weightKg: val === null ? null : displayToKg(val, unit),
                         });
                       }}
                       placeholder="0"
@@ -396,17 +393,13 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
                   </div>
                   {exercise.showRpe && (
                     <div className="min-w-0">
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        step="0.5"
-                        min="5"
-                        max="10"
+                      <DecimalInput
+                        maxDecimals={3}
+                        maxValue={10}
                         disabled={set.completed}
-                        value={set.rpe ?? ''}
-                        onChange={(e) => {
-                          const raw = e.target.value;
-                          updateSet(sIdx, { rpe: raw === '' ? null : parseFloat(raw) });
+                        value={set.rpe}
+                        onValueChange={(val) => {
+                          updateSet(sIdx, { rpe: val });
                         }}
                         placeholder="-"
                         aria-label={`第 ${sIdx + 1} 組 RPE`}
@@ -421,17 +414,12 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
               {exercise.type === 'cardio' && (
                 <>
                   <div className="min-w-0">
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      step="1"
-                      min="0"
+                    <DecimalInput
+                      maxDecimals={3}
                       disabled={set.completed}
-                      value={set.durationMin ?? ''}
-                      onChange={(e) =>
-                        updateSet(sIdx, {
-                          durationMin: e.target.value === '' ? null : parseFloat(e.target.value),
-                        })
+                      value={set.durationMin}
+                      onValueChange={(val) =>
+                        updateSet(sIdx, { durationMin: val })
                       }
                       placeholder="分"
                       aria-label={`第 ${sIdx + 1} 組時間`}
@@ -439,17 +427,12 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
                     />
                   </div>
                   <div className="min-w-0">
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      step="0.1"
-                      min="0"
+                    <DecimalInput
+                      maxDecimals={3}
                       disabled={set.completed}
-                      value={set.distanceKm ?? ''}
-                      onChange={(e) =>
-                        updateSet(sIdx, {
-                          distanceKm: e.target.value === '' ? null : parseFloat(e.target.value),
-                        })
+                      value={set.distanceKm}
+                      onValueChange={(val) =>
+                        updateSet(sIdx, { distanceKm: val })
                       }
                       placeholder="km"
                       aria-label={`第 ${sIdx + 1} 組距離`}
@@ -463,19 +446,13 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
               {exercise.type === 'interval' && (
                 <>
                   <div className="min-w-0">
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      step="0.5"
-                      min="0"
+                    <DecimalInput
+                      maxDecimals={3}
                       disabled={set.completed}
-                      value={kgToDisplay(set.weightKg, unit) ?? ''}
-                      onChange={(e) =>
+                      value={kgToDisplay(set.weightKg, unit)}
+                      onValueChange={(val) =>
                         updateSet(sIdx, {
-                          weightKg:
-                            e.target.value === ''
-                              ? null
-                              : displayToKg(parseFloat(e.target.value), unit),
+                          weightKg: val === null ? null : displayToKg(val, unit),
                         })
                       }
                       placeholder="0"

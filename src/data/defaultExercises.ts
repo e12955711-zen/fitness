@@ -97,7 +97,6 @@ export const DEFAULT_EXERCISES: Exercise[] = [
   { id: 'ex-machine-chest-press', name: '機械坐姿胸推', type: 'strength', bodyPart: 'chest', equipment: 'machine', defaultRestSeconds: 90, isCustom: false },
   { id: 'ex-pec-deck-fly', name: '蝴蝶機夾胸', type: 'strength', bodyPart: 'chest', equipment: 'machine', defaultRestSeconds: 60, isCustom: false },
   { id: 'ex-cable-fly', name: '滑輪夾胸', type: 'strength', bodyPart: 'chest', equipment: 'cable', defaultRestSeconds: 60, isCustom: false },
-  { id: 'ex-dumbbell-fly', name: '啞鈴飛鳥', type: 'strength', bodyPart: 'chest', equipment: 'dumbbell', defaultRestSeconds: 60, isCustom: false },
   { id: 'ex-chest-dip', name: '雙槓撐體（胸）', type: 'strength', bodyPart: 'chest', equipment: 'bodyweight', defaultRestSeconds: 90, isCustom: false },
   { id: 'ex-push-up', name: '伏地挺身', type: 'strength', bodyPart: 'chest', equipment: 'bodyweight', defaultRestSeconds: 60, isCustom: false },
   { id: 'ex-smith-incline-press', name: '史密斯上斜臥推', type: 'strength', bodyPart: 'chest', equipment: 'machine', defaultRestSeconds: 90, isCustom: false },
@@ -144,6 +143,7 @@ export const DEFAULT_EXERCISES: Exercise[] = [
   { id: 'ex-cable-lateral-raise', name: '滑輪單臂側平舉', type: 'strength', bodyPart: 'shoulders', equipment: 'cable', defaultRestSeconds: 60, isCustom: false },
   { id: 'ex-face-pull', name: '繩索臉拉（Face Pull）', type: 'strength', bodyPart: 'shoulders', equipment: 'cable', defaultRestSeconds: 60, isCustom: false },
   { id: 'ex-reverse-pec-deck', name: '反向蝴蝶機（後束）', type: 'strength', bodyPart: 'shoulders', equipment: 'machine', defaultRestSeconds: 60, isCustom: false },
+  { id: 'ex-dumbbell-fly', name: '啞鈴飛鳥', type: 'strength', bodyPart: 'shoulders', equipment: 'dumbbell', defaultRestSeconds: 60, isCustom: false },
   { id: 'ex-db-rear-delt-fly', name: '俯身啞鈴飛鳥（後束）', type: 'strength', bodyPart: 'shoulders', equipment: 'dumbbell', defaultRestSeconds: 60, isCustom: false },
   { id: 'ex-arnold-press', name: '阿諾肩推', type: 'strength', bodyPart: 'shoulders', equipment: 'dumbbell', defaultRestSeconds: 90, isCustom: false },
 

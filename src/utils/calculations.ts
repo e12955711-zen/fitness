@@ -55,32 +55,36 @@ export function round1(val: number): number {
   return Math.round(val * 10) / 10;
 }
 
+export function round3(val: number): number {
+  return Math.round(val * 1000) / 1000;
+}
+
 export function kgToDisplay(kg: number | null | undefined, unit: WeightUnit): number | null {
   if (kg === null || kg === undefined || Number.isNaN(kg)) return null;
   if (unit === 'lb') {
-    return round1(kg * KG_TO_LB);
+    return round3(kg * KG_TO_LB);
   }
-  return round1(kg);
+  return round3(kg);
 }
 
 export function displayToKg(val: number | null | undefined, unit: WeightUnit): number | null {
   if (val === null || val === undefined || Number.isNaN(val)) return null;
   if (unit === 'lb') {
-    return Math.round((val / KG_TO_LB) * 100) / 100;
+    return Math.round((val / KG_TO_LB) * 10000) / 10000;
   }
-  return val;
+  return round3(val);
 }
 
 export function formatWeight(kg: number | null | undefined, unit: WeightUnit): string {
   const num = kgToDisplay(kg, unit);
   if (num === null) return '-';
-  return `${num.toLocaleString('zh-TW')} ${unit}`;
+  return `${num.toLocaleString('zh-TW', { maximumFractionDigits: 3 })} ${unit}`;
 }
 
 /** Epley 1RM 估算公式，與 V16 口徑一致 */
 export function calculateOneRM(weightKg: number, reps: number): number {
   if (weightKg <= 0 || reps <= 0) return 0;
-  if (reps === 1) return round1(weightKg);
+  if (reps === 1) return round3(weightKg);
   return round1(weightKg * (1 + reps / 30));
 }
 
@@ -90,7 +94,7 @@ export function calculateSetVolume(set: WorkoutSet): number {
   const w = set.weightKg ?? 0;
   const r = set.reps ?? 0;
   if (w <= 0 || r <= 0) return 0;
-  return round1(w * r);
+  return round3(w * r);
 }
 
 export interface WorkoutSummary {
@@ -129,11 +133,11 @@ export function calculateWorkoutSummary(workout: Workout): WorkoutSummary {
   }
 
   return {
-    totalVolumeKg: round1(totalVolumeKg),
+    totalVolumeKg: round3(totalVolumeKg),
     effectiveSets,
     warmupSets,
-    totalCardioMin: round1(totalCardioMin),
-    totalDistanceKm: round1(totalDistanceKm),
+    totalCardioMin: round3(totalCardioMin),
+    totalDistanceKm: round3(totalDistanceKm),
     exerciseCount: workout.exercises.length,
   };
 }
@@ -226,16 +230,16 @@ export function getExerciseHistoryStats(
       for (const s of completed) {
         existing.sets.push(s);
         if (ex.type === 'cardio') {
-          existing.durationMin = round1(existing.durationMin + (s.durationMin ?? 0));
-          existing.distanceKm = round1(existing.distanceKm + (s.distanceKm ?? 0));
+          existing.durationMin = round3(existing.durationMin + (s.durationMin ?? 0));
+          existing.distanceKm = round3(existing.distanceKm + (s.distanceKm ?? 0));
         } else {
           const weight = s.weightKg ?? 0;
           const reps = s.reps ?? 0;
           if (s.tag !== 'warmup') {
             existing.effectiveSets += 1;
-            existing.volumeKg = round1(existing.volumeKg + weight * reps);
+            existing.volumeKg = round3(existing.volumeKg + weight * reps);
           }
-          if (weight > existing.maxWeightKg) existing.maxWeightKg = round1(weight);
+          if (weight > existing.maxWeightKg) existing.maxWeightKg = round3(weight);
           const oneRM = calculateOneRM(weight, reps);
           if (oneRM > existing.maxOneRMKg) existing.maxOneRMKg = oneRM;
         }
@@ -291,10 +295,10 @@ export function detectNewPRs(workout: Workout, historicalWorkouts: Workout[]): P
     for (const s of completed) {
       const w = s.weightKg ?? 0;
       const r = s.reps ?? 0;
-      if (w > curWeight) curWeight = round1(w);
+      if (w > curWeight) curWeight = round3(w);
       const est = calculateOneRM(w, r);
       if (est > curOneRM) curOneRM = est;
-      curVolume = round1(curVolume + calculateSetVolume(s));
+      curVolume = round3(curVolume + calculateSetVolume(s));
     }
 
     if (curWeight > history.prWeightKg && history.prWeightKg > 0) {

@@ -123,6 +123,7 @@ export interface AppSettings {
   restVibrateEnabled: boolean;
   v16Migrated: boolean;
   seededDefaults?: boolean;
+  migratedDumbbellFlyToShoulders?: boolean;
 }
 
 export interface ActiveDraftRecord {

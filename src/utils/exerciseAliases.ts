@@ -83,7 +83,7 @@ export function stripParenthetical(name: string): string {
 }
 
 /**
- * 判斷兩個部位是否相容，避免跨部位誤合併（例如：肩部「啞鈴飛鳥」不應併入胸部「啞鈴飛鳥」）
+ * 判斷兩個部位是否相容，避免跨部位誤合併（例如：胸部「啞鈴飛鳥」不應併入肩部「啞鈴飛鳥」）
  * 允許 legs <-> glutes 互通，以及 other 與任意部位互通（舊版手臂常標記為 other）
  */
 export function areBodyPartsCompatible(a: BodyPart, b: BodyPart): boolean {

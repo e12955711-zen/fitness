@@ -23,6 +23,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   restVibrateEnabled: true,
   v16Migrated: false,
   seededDefaults: false,
+  migratedDumbbellFlyToShoulders: false,
 };
 
 export class IronLogDB extends Dexie {
@@ -58,7 +59,11 @@ export function ensureDatabaseInitialized(targetDb: IronLogDB = db): Promise<voi
   const run = async () => {
     const existingSettings = await targetDb.settings.get('app_settings');
     if (!existingSettings) {
-      await targetDb.settings.put({ ...DEFAULT_APP_SETTINGS, seededDefaults: true });
+      await targetDb.settings.put({
+        ...DEFAULT_APP_SETTINGS,
+        seededDefaults: true,
+        migratedDumbbellFlyToShoulders: true,
+      });
       await targetDb.exercises.bulkPut(DEFAULT_EXERCISES);
       await targetDb.routines.bulkPut(DEFAULT_ROUTINES);
       return;
@@ -69,6 +74,57 @@ export function ensureDatabaseInitialized(targetDb: IronLogDB = db): Promise<voi
     const missingBuiltIns = DEFAULT_EXERCISES.filter((ex) => !existingIds.has(ex.id));
     if (missingBuiltIns.length > 0) {
       await targetDb.exercises.bulkPut(missingBuiltIns);
+    }
+
+    // 一次性遷移：將內建「啞鈴飛鳥」(ex-dumbbell-fly) 由胸修正為肩，並同步既有訓練紀錄與草稿
+    if (!existingSettings.migratedDumbbellFlyToShoulders) {
+      await targetDb.transaction(
+        'rw',
+        [targetDb.exercises, targetDb.workouts, targetDb.drafts, targetDb.settings],
+        async () => {
+          const fly = await targetDb.exercises.get('ex-dumbbell-fly');
+          if (fly && !fly.isCustom && fly.bodyPart === 'chest') {
+            await targetDb.exercises.update('ex-dumbbell-fly', { bodyPart: 'shoulders' });
+          }
+
+          const allWorkouts = await targetDb.workouts.toArray();
+          for (const wk of allWorkouts) {
+            let changed = false;
+            const nextExercises = wk.exercises.map((item) => {
+              if (item.exerciseId === 'ex-dumbbell-fly' && item.bodyPart === 'chest') {
+                changed = true;
+                return { ...item, bodyPart: 'shoulders' as BodyPart };
+              }
+              return item;
+            });
+            if (changed) {
+              await targetDb.workouts.put({ ...wk, exercises: nextExercises });
+            }
+          }
+
+          const draft = await targetDb.drafts.get('active_workout');
+          if (draft?.workout) {
+            let changed = false;
+            const nextExercises = draft.workout.exercises.map((item) => {
+              if (item.exerciseId === 'ex-dumbbell-fly' && item.bodyPart === 'chest') {
+                changed = true;
+                return { ...item, bodyPart: 'shoulders' as BodyPart };
+              }
+              return item;
+            });
+            if (changed) {
+              await targetDb.drafts.put({
+                ...draft,
+                workout: { ...draft.workout, exercises: nextExercises },
+              });
+            }
+          }
+
+          await targetDb.settings.update('app_settings', {
+            migratedDumbbellFlyToShoulders: true,
+          });
+        },
+      );
     }
 
     if (!existingSettings.seededDefaults) {

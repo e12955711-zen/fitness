@@ -29,10 +29,14 @@ describe('calculations', () => {
     expect(calculateSetVolume({ id: '4', tag: 'failure', weightKg: 70, reps: 8, completed: true })).toBe(560);
   });
 
-  it('converts between kg and lb consistently', () => {
+  it('converts between kg and lb consistently and preserves up to 3 decimals', () => {
     expect(kgToDisplay(100, 'kg')).toBe(100);
-    expect(kgToDisplay(100, 'lb')).toBe(220.5);
-    expect(displayToKg(220.46, 'lb')).toBeCloseTo(100, 1);
+    expect(kgToDisplay(7.125, 'kg')).toBe(7.125);
+    expect(kgToDisplay(7.505, 'kg')).toBe(7.505);
+    expect(kgToDisplay(7.1256, 'kg')).toBe(7.126);
+    expect(kgToDisplay(100, 'lb')).toBe(220.462);
+    expect(displayToKg(220.462, 'lb')).toBeCloseTo(100, 2);
+    expect(calculateSetVolume({ id: 'd1', tag: 'normal', weightKg: 7.125, reps: 10, completed: true })).toBe(71.25);
   });
 
   it('summarizes mixed strength + cardio workouts and detects PRs', () => {
